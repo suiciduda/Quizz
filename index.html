@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — Duda & Gabriel</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #f5f0e8;
+    --dark: #12100e; /* Fundo mais escuro para maior contraste */
+    --card-bg: #1c1814; /* Fundo dos cards suave */
+    --accent: #c9627a; /* Rosa suave */
+    --gold: #c8a45a; /* Dourado suave */
+    --text: #e8e0d5; /* Texto creme mais escuro */
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+  
+  /* Estética Dark Botanical Subtil */
+  body::before {
+    content: '🌿'; position: fixed; top: -20px; right: -20px; font-size: 15rem; opacity: 0.05; pointer-events: none; z-index: -1;
+  }
+  body::after {
+    content: '🍂'; position: fixed; bottom: -20px; left: -20px; font-size: 15rem; opacity: 0.05; pointer-events: none; z-index: -1; transform: scaleX(-1);
+  }
+
+  .game-container { width: 100%; max-width: 500px; text-align: center; }
+  .screen { display: none; animation: fadeIn 0.5s ease; }
+  .screen.active { display: block; }
+
+  h1 { font-family: 'Playfair Display', serif; font-size: 2.8rem; font-weight: 900; margin-bottom: 10px; color: var(--cream); }
+  .subtitle { color: var(--gold); letter-spacing: 2px; text-transform: uppercase; font-size: 0.8rem; margin-bottom: 30px; display: block; }
+  .divider { width: 80px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); margin: 0 auto 30px; }
+
+  .btn {
+    background: none; border: 1px solid var(--accent); color: var(--accent);
+    padding: 15px 30px; font-size: 1rem; cursor: pointer; transition: 0.3s;
+    font-weight: bold; text-transform: uppercase; letter-spacing: 1px;
+    width: 100%; margin-top: 10px;
+  }
+  .btn:hover { background: var(--accent); color: white; }
+
+  .card {
+    background: var(--card-bg); padding: 30px; border-radius: 5px;
+    border-bottom: 3px solid var(--gold); margin-bottom: 20px;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+  }
+  .category { color: var(--gold); font-size: 0.7rem; text-transform: uppercase; margin-bottom: 15px; display: block; letter-spacing: 2px; }
+  .question { font-family: 'Playfair Display', serif; font-size: 1.5rem; line-height: 1.2; margin-bottom: 25px; color: var(--cream); }
+
+  .options { display: grid; gap: 10px; }
+  .opt-btn {
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(200,164,90,0.1);
+    color: var(--text); padding: 15px; text-align: left; cursor: pointer; transition: 0.2s;
+    font-size: 0.95rem; line-height: 1.4; display: flex; align-items: center;
+  }
+  .opt-btn:hover { background: rgba(200,164,90,0.05); border-color: var(--gold); }
+  .opt-btn span { color: var(--gold); font-weight: bold; margin-right: 10px; }
+  .opt-btn.correct { background: rgba(61,90,69,0.3) !important; border-color: #6aaa7a !important; color: white !important; }
+  .opt-btn.wrong { background: rgba(201,98,122,0.3) !important; border-color: var(--accent) !important; color: white !important; }
+  .opt-btn:disabled { cursor: default; }
+
+  .progress { font-size: 0.8rem; margin-bottom: 20px; opacity: 0.6; display: block; letter-spacing: 1px; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<div class="game-container">
+  <div id="start-screen" class="screen active">
+    <p class="subtitle">Welcome to the Lore</p>
+    <h1>Duda &amp; Gabriel</h1>
+    <div class="divider"></div>
+    <p style="margin-bottom: 30px; opacity: 0.8;">Responda corretamente para ganhar brindes!</p>
+    <button class="btn" onclick="startGame()">Começar Jogo ✨</button>
+  </div>
+
+  <div id="game-screen" class="screen">
+    <p class="progress" id="pg-text">1 / 32</p>
+    <div class="card">
+      <span class="category" id="cat-text">Lore do Casal</span>
+      <p class="question" id="q-text">A pergunta vai aqui?</p>
+      <div class="options" id="opt-box"></div>
+    </div>
+  </div>
+
+  <div id="end-screen" class="screen">
+    <p class="subtitle">Fim da Gincana!</p>
+    <h1 id="result-emoji" style="font-size: 4rem; margin-bottom: 20px;">🎉</h1>
+    <p id="result-title" style="font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--gold); margin-bottom: 10px;">Parabéns!</p>
+    <p id="result-desc" style="margin-bottom: 30px; opacity: 0.8;"></p>
+    <button class="btn" onclick="location.reload()">Jogar de Novo</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  // 21 QUESTÕES DE DINÂMICA (Com as respostas corrigidas que você mandou)
+  { q: "Quem chamou o outro de 'amor' primeiro, quando ainda eram apenas amigos?", opts: ["Duda", "Gabriel"], ans: 1 },
+  { q: "Quem disse o primeiro 'Eu te amo' (dentro do carro de madrugada)?", opts: ["Duda", "Gabriel"], ans: 1 },
+  { q: "Quem tem o pior senso de direção e se perde com o GPS ligado?", opts: ["Duda", "Gabriel"], ans: 0 },
+  { q: "Quem é o mais 'manteiga derretida' e chora por absolutamente tudo?", opts: ["Duda", "Gabriel"], ans: 0 },
+  { q: "Quem é o primeiro a querer ir embora da festa para dormir?", opts: ["Duda", "Gabriel"], ans: 0 },
+  { q: "Quem toma menos banho?", opts: ["Duda", "Gabriel"], ans: 0 }, // Resposta: Duda (Corrigido)
+  { q: "Se algo quebra em casa, quem bota a mão na massa para consertar?", opts: ["Duda ou o Pai dela", "Gabriel"], ans: 0 },
+  { q: "Quem perde a paciência primeiro?", opts: ["Duda", "Gabriel"], ans: 0 }, // Resposta: Duda (Corrigido)
+  { q: "Qual música descreve melhor o relacionamento do casal?", opts: ["Senhor do Tempo", "Evidências"], ans: 0 },
+  { q: "Quem é o mais carinhoso e 'grudento' no dia a dia?", opts: ["Duda", "Gabriel"], ans: 1 },
+  { q: "Quem é o cozinheiro oficial?", opts: ["Duda", "Gabriel"], ans: 0 }, // Resposta: Duda (Corrigido)
+  { q: "Quem gasta mais dinheiro com bobeiras (skins, skincare, etc)?", opts: ["Duda", "Gabriel"], ans: 0 }, // Resposta: Duda (Corrigido)
+  { q: "Quem é o mais teimoso da relação?", opts: ["Duda", "Gabriel"], ans: 1 }, // Resposta: Gabriel (Corrigido)
+  { q: "Quem demora mais para se arrumar se preparando pro rolê?", opts: ["Duda", "Gabriel"], ans: 0 },
+  { q: "Quem teve a iniciativa de sugerir que morassem juntos?", opts: ["Duda", "Gabriel"], ans: 0 }, // Resposta: Duda (Corrigido)
+  { q: "Quem é o mais provável de esquecer a chave de casa ou o celular em algum lugar?", opts: ["Duda", "Gabriel"], ans: 1 }, // Resposta: Gabriel (Corrigido)
+  { q: "Quem manda no controle remoto e escolhe o que vão assistir?", opts: ["Duda", "Gabriel"], ans: 0 }, // Resposta: Duda (Corrigido)
+  { q: "Quem é o mais ciumento com os pets (Gnar, Aloy, Jinx e Akira)?", opts: ["Duda", "Gabriel"], ans: 0 },
+  { q: "Quem é o mais provável de dormir nos primeiros 10 minutos de um filme?", opts: ["Duda", "Gabriel"], ans: 1 }, // Resposta: Gabriel (Corrigido)
+  { q: "Quem é o mais provável de começar uma briga?", opts: ["Duda", "Gabriel"], ans: 0 }, // Resposta: Duda (Corrigido)
+  { q: "Quem pede desculpas primeiro (ou quer encerrar o assunto)?", opts: ["Duda", "Gabriel"], ans: 0 }, // Resposta: Duda (Corrigido)
+
+  // 11 QUESTÕES DE MÚSICA (Com o setlist do Gabriel e da Duda)
+  { cat: "Música 01 (Duda)", q: "Qual o nome desta música?", opts: ["Céu Azul", "Senhor do Tempo", "Pontes Indestrutíveis"], ans: 1 },
+  { cat: "Música 02 (Duda)", q: "Qual o nome desta música?", opts: ["Evidências", "Boate Azul", "Fio de Cabelo"], ans: 0 },
+  { cat: "Música 03 (Duda)", q: "De qual anime é esta abertura?", opts: ["Naruto (Blue Bird)", "One Piece", "Dragon Ball"], ans: 0 },
+  { cat: "Música 04 (Duda)", q: "Qual o nome da música?", opts: ["Fada", "Amigo Apaixonado", "Borboletas"], ans: 2 },
+  { cat: "Música 05 (Duda)", q: "Qual a banda desta música?", opts: ["Slipknot", "System of a Down (Spiders)", "Korn"], ans: 1 },
+  { cat: "Música 06 (Duda)", q: "Qual o nome da música?", opts: ["Zombie", "Linger", "Dreams"], ans: 0 },
+  { cat: "Música 07 (Gabriel)", q: "Qual o nome desta música do Imagine Dragons?", opts: ["On Top of the World", "Believer", "Demons"], ans: 0 },
+  { cat: "Música 08 (Gabriel)", q: "Qual o nome deste clássico do QOTSA?", opts: ["No One Knows", "Go With the Flow", "Little Sister"], ans: 0 },
+  { cat: "Música 09 (Gabriel)", q: "Qual o nome desta música do Oliver Tree?", opts: ["Cowboys Don't Cry", "Life Goes On", "Hurt"], ans: 0 },
+  { cat: "Música 10 (Gabriel)", q: "Qual o nome desta música do Djonga?", opts: ["Leal", "Tipo", "Junho de 94"], ans: 1 },
+  { cat: "Música 11 (Gabriel)", q: "Qual o nome desta música do Pixote?", opts: ["Mande um Sinal", "Nem de Graça", "Insegurança"], ans: 0 }
+];
+
+let current = 0, score = 0;
+
+function startGame() {
+  document.getElementById('start-screen').classList.remove('active');
+  document.getElementById('game-screen').classList.add('active');
+  showQ();
+}
+
+function showQ() {
+  const q = questions[current];
+  const total = questions.length;
+  document.getElementById('pg-text').innerText = `${current + 1} / ${total}`;
+  document.getElementById('cat-text').innerText = q.cat || "Lore do Casal";
+  document.getElementById('q-text').innerText = q.q;
+  
+  const box = document.getElementById('opt-box');
+  box.innerHTML = '';
+  q.opts.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt-btn';
+    b.innerHTML = `<span>${String.fromCharCode(65+i)}:</span> ${o}`;
+    b.onclick = () => check(i, b);
+    box.appendChild(b);
+  });
+}
+
+function check(i, btn) {
+  const q = questions[current];
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach(b => b.disabled = true);
+  
+  if(i === q.ans) {
+    btn.classList.add('correct');
+    score++;
+  } else {
+    btn.classList.add('wrong');
+    btns[q.ans].classList.add('correct');
+  }
+  
+  setTimeout(() => {
+    current++;
+    if(current < questions.length) showQ();
+    else finish();
+  }, 1200);
+}
+
+function finish() {
+  document.getElementById('game-screen').classList.remove('active');
+  document.getElementById('end-screen').classList.add('active');
+  const pct = score / questions.length;
+  let emoji, title, desc;
+  
+  if(pct >= 0.85) { emoji = '🥇'; title = 'Expert do Casal!'; desc = `Você sabe demais! Mostre seus ${score} acertos e retire seu prêmio.`; }
+  else if(pct >= 0.6) { emoji = '🎉'; title = 'Muito bem!'; desc = `Você conhece a Duda e o Gabriel! Teve ${score} acertos. Pegue seu brinde!`; }
+  else if(pct >= 0.35) { emoji = '😅'; title = 'Quase lá!'; desc = `Sua pontuação foi de ${score} acertos. Dá pra garantir um brinde menor.`; }
+  else { emoji = '🫠'; title = 'Vixe...'; desc = `Você teve ${score} acertos. Coma mais um salgadinho e tente de novo depois kkk.`; }
+  
+  document.getElementById('result-emoji').innerText = emoji;
+  document.getElementById('result-title').innerText = title;
+  document.getElementById('result-desc').innerText = desc;
+}
+</script>
+</body>
+</html>
